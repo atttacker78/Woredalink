@@ -106,3 +106,23 @@ def resolve(request: ResolveRequest):
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+# Serve the WoredaLink HTML, CSS and JavaScript frontend
+from pathlib import Path as _WoredaPath
+from fastapi.staticfiles import StaticFiles as _WoredaStaticFiles
+
+_WOREDALINK_WEB_DIR = (
+    _WoredaPath(__file__).resolve().parent.parent
+    / "frontend"
+    / "web"
+)
+
+app.mount(
+    "/",
+    _WoredaStaticFiles(
+        directory=str(_WOREDALINK_WEB_DIR),
+        html=True
+    ),
+    name="woredalink_frontend"
+)
