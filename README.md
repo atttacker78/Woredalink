@@ -1,4 +1,7 @@
-# Woredalink
+# WoredaLink
 
+A geographic place-name matching and administrative location resolution project.
 
-A project for geographic place-name matching and administrative location resolution.
+## Overview
+
+WoredaLink helps identify and resolve geographic place names using geographic and administrative evidence.
