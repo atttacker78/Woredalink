@@ -45,19 +45,20 @@ class ResolveRequest(BaseModel):
 @app.get("/health")
 def health():
     try:
-        with sqlite3.connect(DB) as conn:
-            integrity = conn.execute(
-                "PRAGMA integrity_check"
-            ).fetchone()[0]
+        with sqlite3.connect(DB, timeout=2) as conn:
+            conn.execute("SELECT 1")
 
         return {
-            "status": "ok" if integrity == "ok" else "warning",
-            "database_integrity": integrity,
+            "status": "ok",
+            "database": "connected",
             "api_version": "0.1.0"
         }
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
 
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
 
 @app.get("/stats")
 def stats():
