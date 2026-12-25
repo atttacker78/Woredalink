@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Notebook runtime noise
+.ipynb_checkpoints/
+
+# Local databases and datasets
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.csv
+*.xlsx
+*.xls
+*.joblib
+*.pkl
+*.pickle
+*.zip
+
+data/raw/*
+!data/raw/.gitkeep
+
+data/reference/*
+!data/reference/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+# Local outputs and reports
+frontend/outputs/*
+!frontend/outputs/.gitkeep
+reports/*
+!reports/.gitkeep
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
