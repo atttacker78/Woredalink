@@ -13,3 +13,23 @@
 .optional-details-body{padding:18px}
 .optional-details-body .form-section-title:first-child{margin-top:0}
 @media(max-width:720px){.optional-details-body{padding:14px}}
+
+
+/* CSV batch upload */
+.batch-panel{max-width:850px}
+.batch-upload-area{border:1.5px dashed #cbd7e4;border-radius:10px;background:#f8fbfe;padding:22px;margin-bottom:18px}
+.batch-file-label{display:grid;justify-items:center;gap:7px;cursor:pointer;text-align:center;color:#30465e}
+.batch-upload-icon{width:42px;height:42px;border-radius:12px;background:var(--blue-light);color:var(--blue);display:grid;place-items:center;font-size:24px}
+.batch-file-label strong{font-size:13px}
+.batch-file-label small{font-size:11px;color:#8794a4}
+.batch-file-label input{max-width:100%;margin-top:6px;font-size:11px;color:#62748a}
+.batch-options{max-width:390px}
+.batch-guidance{margin-top:21px;padding:15px 16px;border-radius:8px;background:#f5f8fb;color:#607188;font-size:11px}
+.batch-guidance strong{color:#30465e}
+.batch-guidance p{margin:7px 0}
+.batch-guidance code{font-size:10px;background:#e9eff5;color:#30465e;padding:2px 4px;border-radius:3px}
+.template-link{display:inline-block;margin-top:7px;color:#245b8f;font-size:11px;font-weight:700;text-decoration:none}
+.template-link:hover{text-decoration:underline}
+.batch-status{margin-top:16px;padding:13px 15px;border-radius:8px;font-size:12px;line-height:1.6;background:#edf4fb;color:#365b7e;border:1px solid #dce9f6}
+.batch-status.success{background:var(--green-bg);color:var(--green);border-color:#cfe9da}
+.batch-status.error{background:var(--red-bg);color:var(--red);border-color:#f2d0cb}

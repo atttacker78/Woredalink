@@ -1,9 +1,13 @@
 
+import csv
+import io
+import json
 import sqlite3
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +111,242 @@ def resolve(request: ResolveRequest):
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+
+# CSV batch matching ---------------------------------------------------------
+BATCH_MAX_BYTES = 5 * 1024 * 1024
+BATCH_MAX_ROWS = 1000
+
+BATCH_ALIASES = {
+    "name": ("name", "place_name", "location_name", "admin_name", "place"),
+    "admin_level": ("admin_level", "administrative_level", "level"),
+    "source_name": ("source_name", "source", "dataset"),
+    "code": ("code", "place_code", "admin_code", "source_code"),
+    "parent_name": ("parent_name", "parent_area", "parent_area_name", "zone_name"),
+    "parent_code": ("parent_code", "parent_area_code", "zone_code", "admin2_code"),
+    "grandparent_name": ("grandparent_name", "grandparent_area", "region_name"),
+    "grandparent_code": ("grandparent_code", "grandparent_area_code", "region_code", "admin1_code"),
+    "latitude": ("latitude", "lat"),
+    "longitude": ("longitude", "lon", "lng"),
+}
+
+
+def _batch_header(value):
+    return str(value or "").strip().lower().replace(" ", "_").replace("-", "_")
+
+
+def _batch_pick(row, field):
+    for key in BATCH_ALIASES[field]:
+        value = row.get(key)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def _batch_admin_level(value):
+    text = str(value or "").strip().lower().replace("_", " ")
+    mapping = {
+        "1": 1, "admin1": 1, "admin 1": 1, "region": 1,
+        "2": 2, "admin2": 2, "admin 2": 2, "zone": 2,
+        "3": 3, "admin3": 3, "admin 3": 3, "woreda": 3,
+    }
+    if text not in mapping:
+        raise ValueError("Use Region, Zone, Woreda, or admin level 1, 2, 3.")
+    return mapping[text]
+
+
+def _batch_coordinate(value, field, minimum, maximum):
+    if value is None or not str(value).strip():
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} must be a number.")
+    if not minimum <= number <= maximum:
+        raise ValueError(f"{field} must be between {minimum} and {maximum}.")
+    return number
+
+
+def _batch_safe_cell(value):
+    if not isinstance(value, str):
+        return value
+    candidate = value.lstrip()
+    if candidate.startswith(("=", "+", "-", "@")):
+        try:
+            float(candidate)
+        except ValueError:
+            return "'" + value
+    return value
+
+
+@app.post("/batch-resolve")
+async def batch_resolve(
+    file: UploadFile = File(...),
+    default_admin_level: int = Form(3),
+):
+    if default_admin_level not in (1, 2, 3):
+        raise HTTPException(status_code=422, detail="Choose Region, Zone, or Woreda.")
+
+    filename = file.filename or "upload.csv"
+    if Path(filename).suffix.lower() != ".csv":
+        raise HTTPException(status_code=415, detail="Please upload a CSV file. Excel files are not supported yet.")
+
+    raw = await file.read(BATCH_MAX_BYTES + 1)
+    await file.close()
+    if len(raw) > BATCH_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="The CSV must be 5 MB or smaller.")
+
+    try:
+        csv_text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="The CSV must use UTF-8 encoding.")
+
+    try:
+        reader = csv.DictReader(io.StringIO(csv_text))
+        if not reader.fieldnames:
+            raise HTTPException(status_code=400, detail="The CSV is empty or has no header row.")
+
+        original_headers = [str(header or "").strip() for header in reader.fieldnames]
+        normalized_headers = {_batch_header(header) for header in original_headers}
+        if not any(alias in normalized_headers for alias in BATCH_ALIASES["name"]):
+            raise HTTPException(
+                status_code=400,
+                detail="Your CSV needs a place-name column named 'name' or 'place_name'."
+            )
+        rows = list(reader)
+    except csv.Error:
+        raise HTTPException(status_code=400, detail="The CSV format could not be read.")
+
+    if len(rows) > BATCH_MAX_ROWS:
+        raise HTTPException(status_code=413, detail=f"This demo supports up to {BATCH_MAX_ROWS} data rows per file.")
+
+    output = io.StringIO()
+    result_fields = [
+        "woredalink_row_number",
+        "woredalink_decision",
+        "woredalink_reason",
+        "woredalink_candidate_count",
+        "woredalink_top_candidate",
+        "woredalink_top_candidate_level",
+        "woredalink_top_candidate_id",
+        "woredalink_top_candidate_score",
+        "woredalink_candidate_suggestions",
+        "woredalink_error",
+    ]
+    output_headers = ["woredalink_row_number"] + original_headers + result_fields[1:]
+    writer = csv.DictWriter(output, fieldnames=output_headers, extrasaction="ignore")
+    writer.writeheader()
+
+    processed = matched = unresolved = invalid = 0
+
+    for row_number, raw_row in enumerate(rows, start=2):
+        normalized_row = {
+            _batch_header(key): (value or "").strip()
+            for key, value in raw_row.items()
+            if key is not None
+        }
+        if not any(normalized_row.values()):
+            continue
+
+        processed += 1
+        original_values = {
+            header: _batch_safe_cell(raw_row.get(header, "") or "")
+            for header in original_headers
+        }
+        result_row = {
+            "woredalink_row_number": row_number,
+            **original_values,
+            "woredalink_decision": "INVALID_INPUT",
+            "woredalink_reason": "",
+            "woredalink_candidate_count": 0,
+            "woredalink_top_candidate": "",
+            "woredalink_top_candidate_level": "",
+            "woredalink_top_candidate_id": "",
+            "woredalink_top_candidate_score": "",
+            "woredalink_candidate_suggestions": "[]",
+            "woredalink_error": "",
+        }
+
+        try:
+            name = _batch_pick(normalized_row, "name")
+            if not name:
+                raise ValueError("Place name is missing.")
+
+            level_value = _batch_pick(normalized_row, "admin_level") or default_admin_level
+            level = _batch_admin_level(level_value)
+
+            latitude = _batch_coordinate(_batch_pick(normalized_row, "latitude"), "Latitude", -90, 90)
+            longitude = _batch_coordinate(_batch_pick(normalized_row, "longitude"), "Longitude", -180, 180)
+            if (latitude is None) != (longitude is None):
+                raise ValueError("Latitude and longitude must both be supplied, or both left blank.")
+
+            payload = {
+                "source_name": _batch_pick(normalized_row, "source_name") or "WoredaLink Batch Upload",
+                "admin_level": level,
+                "name": name,
+                "code": _batch_pick(normalized_row, "code"),
+                "parent_name": _batch_pick(normalized_row, "parent_name"),
+                "parent_code": _batch_pick(normalized_row, "parent_code"),
+                "grandparent_name": _batch_pick(normalized_row, "grandparent_name"),
+                "grandparent_code": _batch_pick(normalized_row, "grandparent_code"),
+                "latitude": latitude,
+                "longitude": longitude,
+            }
+
+            result = resolver.resolve(payload, persist=False)
+            candidates = result.get("candidates", []) or []
+            suggestions = [
+                {
+                    "name": item.get("name"),
+                    "admin_level": item.get("admin_level"),
+                    "entity_id": item.get("entity_id"),
+                    "decision": item.get("decision"),
+                    "retrieval_score": item.get("retrieval_score"),
+                }
+                for item in candidates[:5]
+            ]
+
+            decision = result.get("decision", "UNRESOLVED")
+            if decision == "SAME_ENTITY":
+                matched += 1
+            else:
+                unresolved += 1
+
+            top = candidates[0] if candidates else {}
+            result_row.update({
+                "woredalink_decision": decision,
+                "woredalink_reason": result.get("reason", ""),
+                "woredalink_candidate_count": len(candidates),
+                "woredalink_top_candidate": top.get("name") or "",
+                "woredalink_top_candidate_level": top.get("admin_level") or "",
+                "woredalink_top_candidate_id": top.get("entity_id") or "",
+                "woredalink_top_candidate_score": top.get("retrieval_score", ""),
+                "woredalink_candidate_suggestions": json.dumps(suggestions, ensure_ascii=False),
+            })
+        except ValueError as exc:
+            invalid += 1
+            result_row["woredalink_error"] = str(exc)
+        except Exception:
+            invalid += 1
+            result_row["woredalink_error"] = "This row could not be processed."
+
+        for key, value in list(result_row.items()):
+            result_row[key] = _batch_safe_cell(value)
+        writer.writerow(result_row)
+
+    if processed == 0:
+        raise HTTPException(status_code=400, detail="The CSV has no data rows to process.")
+
+    csv_output = "\ufeff" + output.getvalue()
+    headers = {
+        "Content-Disposition": 'attachment; filename="woredalink_batch_results.csv"',
+        "X-WoredaLink-Processed": str(processed),
+        "X-WoredaLink-Matched": str(matched),
+        "X-WoredaLink-Unresolved": str(unresolved),
+        "X-WoredaLink-Invalid": str(invalid),
+    }
+    return StreamingResponse(iter([csv_output]), media_type="text/csv", headers=headers)
 
 
 # Serve the WoredaLink HTML, CSS and JavaScript frontend

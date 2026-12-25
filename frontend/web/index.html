@@ -121,8 +121,40 @@
       </section>
 
       <section class="page" id="page-batch">
-        <div class="page-heading"><div><div class="eyebrow">BATCH PROCESSING</div><h1>Match a file</h1><p>Prepare to resolve multiple geographic records in one workflow.</p></div></div>
-        <div class="panel coming-panel"><div class="coming-icon">⇧</div><h2>Batch matching is the next integration</h2><p>The current API exposes single-place resolution only. The existing Gradio workflow is not silently represented as a working HTML feature. We'll add a dedicated CSV/XLSX endpoint before enabling this page.</p><span class="pill pending">Not connected yet</span></div>
+        <div class="page-heading"><div><div class="eyebrow">BATCH PROCESSING</div><h1>Match a file</h1><p>Upload a spreadsheet of place names and receive matching results for every row.</p></div></div>
+        <form id="batch-form">
+          <div class="panel form-panel batch-panel">
+            <div class="form-section-title">Upload your CSV file</div>
+            <div class="batch-upload-area">
+              <label class="batch-file-label" for="batch-file">
+                <span class="batch-upload-icon">↑</span>
+                <strong>Choose a CSV file</strong>
+                <small id="batch-file-name">No file selected</small>
+                <input id="batch-file" name="file" type="file" accept=".csv,text/csv" required>
+              </label>
+            </div>
+            <div class="form-grid batch-options">
+              <label>Default place type
+                <select name="default_admin_level">
+                  <option value="3" selected>Woreda</option>
+                  <option value="2">Zone</option>
+                  <option value="1">Region</option>
+                </select>
+              </label>
+            </div>
+            <div class="batch-guidance">
+              <strong>Your CSV needs a <code>name</code> column.</strong>
+              <p>Optional columns: <code>admin_level</code>, <code>code</code>, <code>parent_name</code>, <code>parent_code</code>, <code>grandparent_name</code>, <code>grandparent_code</code>, <code>latitude</code>, and <code>longitude</code>.</p>
+              <p>If your file has no <code>admin_level</code> column, the default place type above will be used. Values can be Woreda, Zone, Region, or 3, 2, 1.</p>
+              <p class="form-help">CSV only · Maximum 5 MB · Up to 1,000 rows. Your file is processed without saving submissions to the database.</p>
+              <a class="template-link" href="/batch-template.csv" download>Download a blank CSV template</a>
+            </div>
+            <div class="form-footer">
+              <button class="button primary" id="batch-button" type="submit">Process file <span>→</span></button>
+            </div>
+          </div>
+        </form>
+        <div id="batch-status" class="batch-status hidden" role="status" aria-live="polite"></div>
       </section>
 
       <section class="page" id="page-compare">

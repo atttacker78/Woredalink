@@ -117,3 +117,79 @@ function renderResult(data, submittedName) {
   $("#raw-result").textContent = JSON.stringify(data, null, 2);
 }
 loadSystemStatus();
+
+
+// CSV batch upload
+const batchForm = $("#batch-form");
+const batchFile = $("#batch-file");
+const batchStatus = $("#batch-status");
+
+if (batchFile) {
+  batchFile.addEventListener("change", () => {
+    const selected = batchFile.files[0];
+    $("#batch-file-name").textContent = selected ? selected.name : "No file selected";
+  });
+}
+
+if (batchForm) {
+  batchForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const file = batchFile.files[0];
+    if (!file) {
+      batchStatus.textContent = "Choose a CSV file first.";
+      batchStatus.className = "batch-status error";
+      return;
+    }
+
+    const button = $("#batch-button");
+    button.disabled = true;
+    button.textContent = "Processing file…";
+    batchStatus.className = "batch-status";
+    batchStatus.textContent = "Processing your rows. Larger files may take a little longer.";
+
+    try {
+      const formData = new FormData(batchForm);
+      const response = await fetch("/batch-resolve", {
+        method: "POST",
+        body: formData
+      });
+
+      if (!response.ok) {
+        let message = "Upload failed (" + response.status + ").";
+        try {
+          const errorBody = await response.json();
+          message = errorBody.detail || message;
+        } catch (_) {}
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "woredalink_batch_results.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      const processed = response.headers.get("X-WoredaLink-Processed") || "0";
+      const matched = response.headers.get("X-WoredaLink-Matched") || "0";
+      const unresolved = response.headers.get("X-WoredaLink-Unresolved") || "0";
+      const invalid = response.headers.get("X-WoredaLink-Invalid") || "0";
+
+      batchStatus.className = "batch-status success";
+      batchStatus.textContent =
+        "Finished: " + processed + " rows processed. " + matched +
+        " marked SAME_ENTITY, " + unresolved + " left UNRESOLVED, and " +
+        invalid + " need input corrections. Your results CSV has been downloaded. " +
+        "UNRESOLVED means the available evidence was not sufficient to confirm a match.";
+    } catch (error) {
+      batchStatus.className = "batch-status error";
+      batchStatus.textContent = error.message || "The file could not be processed.";
+    } finally {
+      button.disabled = false;
+      button.innerHTML = 'Process file <span>→</span>';
+    }
+  });
+}
