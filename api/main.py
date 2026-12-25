@@ -4,8 +4,6 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,13 +106,3 @@ def resolve(request: ResolveRequest):
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
-
-
-# Serve the plain HTML/CSS/JavaScript frontend from the same FastAPI origin.
-WEB_DIR = ROOT / "frontend" / "web"
-app.mount("/web", StaticFiles(directory=WEB_DIR), name="web")
-
-
-@app.get("/", include_in_schema=False)
-def website():
-    return FileResponse(WEB_DIR / "index.html")
