@@ -1,5 +1,5 @@
 # WoredaLink
-🌐 **Live Demo:** https://woredalink-1.onrender.com/?refresh=11318be1&utm_source=chatgpt.com
+🌐 **Live Demo:** https://woredalink-1.onrender.com/?utm_source=chatgpt.com
 
 💻 **Source Code:** https://github.com/atttacker78/Woredalink
 
