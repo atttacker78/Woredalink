@@ -70,25 +70,45 @@
           <form id="resolve-form">
             <div class="form-section-title">Place information</div>
             <div class="form-grid">
-              <label>Administrative level<select name="admin_level" required><option value="3">Admin 3 — Woreda</option><option value="2">Admin 2 — Zone</option><option value="1">Admin 1 — Region</option></select></label>
+              <label>Place type<select name="admin_level" required><option value="3">Woreda</option><option value="2">Zone</option><option value="1">Region</option></select></label>
               <label>Place name<input name="name" required maxlength="300" placeholder="e.g. Tahtay Adiyabo"></label>
-              <label>Source name<input name="source_name" maxlength="120" value="WoredaLink Web"></label>
-              <label>Place code <span class="optional">Optional</span><input name="code" maxlength="100" placeholder="Enter source code"></label>
             </div>
-            <div class="form-section-title context-title">Administrative context <span class="optional">Optional, but useful</span></div>
-            <div class="form-grid">
-              <label>Parent name<input name="parent_name" maxlength="300" placeholder="Zone name"></label>
-              <label>Parent code<input name="parent_code" maxlength="100" placeholder="Parent code"></label>
-              <label>Grandparent name<input name="grandparent_name" maxlength="300" placeholder="Region name"></label>
-              <label>Grandparent code<input name="grandparent_code" maxlength="100" placeholder="Region code"></label>
+            <input type="hidden" name="source_name" value="WoredaLink Web">
+
+            <details class="optional-details">
+              <summary>
+                <span class="optional-details-copy">
+                  <strong>Additional details (optional)</strong>
+                  <small>Parent area, codes, or coordinates. Leave blank if unknown.</small>
+                </span>
+                <span class="optional-details-toggle" aria-hidden="true">+</span>
+              </summary>
+              <div class="optional-details-body">
+                <div class="form-section-title">Place identifier</div>
+                <div class="form-grid">
+                  <label>Place code <span class="optional">Only if known</span><input name="code" maxlength="100" placeholder="Enter place code"></label>
+                </div>
+
+                <div class="form-section-title context-title">Parent area</div>
+                <div class="form-grid">
+                  <label>Parent area name<input name="parent_name" maxlength="300" placeholder="e.g. Zone name"></label>
+                  <label>Parent area code<input name="parent_code" maxlength="100" placeholder="Only if known"></label>
+                  <label>Higher-level area name<input name="grandparent_name" maxlength="300" placeholder="e.g. Region name"></label>
+                  <label>Higher-level area code<input name="grandparent_code" maxlength="100" placeholder="Only if known"></label>
+                </div>
+
+                <div class="form-section-title context-title">Coordinates</div>
+                <div class="form-grid">
+                  <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" placeholder="e.g. 14.1"></label>
+                  <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" placeholder="e.g. 38.2"></label>
+                </div>
+              </div>
+            </details>
+
+            <div class="form-footer">
+              <button class="button primary" id="resolve-button" type="submit">Find match <span>→</span></button>
             </div>
-            <div class="form-section-title context-title">Coordinates <span class="optional">Optional supporting context</span></div>
-            <div class="form-grid">
-              <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" placeholder="e.g. 14.1"></label>
-              <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" placeholder="e.g. 38.2"></label>
-            </div>
-            <div class="form-footer"><label class="check-label"><input type="checkbox" name="persist"> Save this submission and its evidence in the local database</label><button class="button primary" id="resolve-button" type="submit">Resolve place <span>→</span></button></div>
-            <p class="form-help">If saving is unchecked, the lookup is read-only. Coordinates provide geographic context and do not prove entity identity.</p>
+            <p class="form-help">Enter the place type and name to start. Extra details can help narrow the results, but they are not required.</p>
           </form>
         </div>
         <div id="resolve-error" class="alert error hidden" role="alert"></div>

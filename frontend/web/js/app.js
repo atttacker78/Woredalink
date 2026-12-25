@@ -76,7 +76,7 @@ $("#resolve-form").addEventListener("submit", async event => {
     grandparent_code: data.grandparent_code.trim() || null,
     latitude: lat ? Number(lat) : null,
     longitude: lon ? Number(lon) : null,
-    persist: form.elements.persist.checked
+    persist: false
   };
   const button = $("#resolve-button");
   button.disabled = true;
