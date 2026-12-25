@@ -39,7 +39,7 @@ class ResolveRequest(BaseModel):
     longitude: Optional[float] = Field(default=None, ge=-180, le=180)
 
     # Defaults to saving the submission and its evidence.
-    persist: bool = True
+    persist: bool = False
 
 
 @app.get("/health")
@@ -102,7 +102,7 @@ def resolve(request: ResolveRequest):
     try:
         return resolver.resolve(
             data,
-            persist=data["persist"]
+            persist=False
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
