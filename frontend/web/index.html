@@ -158,8 +158,58 @@
       </section>
 
       <section class="page" id="page-compare">
-        <div class="page-heading"><div><div class="eyebrow">DATASET COMPARISON</div><h1>Compare files</h1><p>Compare two datasets using their resolved canonical references.</p></div></div>
-        <div class="panel coming-panel"><div class="coming-icon">⇄</div><h2>File comparison is not connected yet</h2><p>This needs a backend endpoint that accepts two files and returns shared entities, records unique to each file, unresolved rows, and potential conflicts. We'll implement and test that endpoint before enabling uploads.</p><span class="pill pending">Not connected yet</span></div>
+        <div class="page-heading"><div><div class="eyebrow">DATASET COMPARISON</div><h1>Compare files</h1><p>Find which confirmed geographic entities are shared between two datasets.</p></div></div>
+        <form id="compare-form">
+          <div class="panel form-panel batch-panel">
+            <div class="form-section-title">Upload two CSV files</div>
+            <div class="compare-upload-grid">
+              <div class="compare-file-card">
+                <div class="compare-file-heading"><strong>File A</strong><small>First dataset</small></div>
+                <label class="batch-file-label" for="compare-file-a">
+                  <span class="batch-upload-icon">↑</span>
+                  <strong>Choose first CSV</strong>
+                  <small id="compare-file-a-name">No file selected</small>
+                  <input id="compare-file-a" name="file_a" type="file" accept=".csv,text/csv" required>
+                </label>
+                <label class="compare-level-label">Default place type
+                  <select name="default_admin_level_a">
+                    <option value="3" selected>Woreda</option>
+                    <option value="2">Zone</option>
+                    <option value="1">Region</option>
+                  </select>
+                </label>
+              </div>
+              <div class="compare-file-card">
+                <div class="compare-file-heading"><strong>File B</strong><small>Second dataset</small></div>
+                <label class="batch-file-label" for="compare-file-b">
+                  <span class="batch-upload-icon">↑</span>
+                  <strong>Choose second CSV</strong>
+                  <small id="compare-file-b-name">No file selected</small>
+                  <input id="compare-file-b" name="file_b" type="file" accept=".csv,text/csv" required>
+                </label>
+                <label class="compare-level-label">Default place type
+                  <select name="default_admin_level_b">
+                    <option value="3" selected>Woreda</option>
+                    <option value="2">Zone</option>
+                    <option value="1">Region</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="batch-guidance">
+              <strong>Each file needs a <code>name</code> or <code>place_name</code> column.</strong>
+              <p>Optional columns: <code>admin_level</code>, <code>code</code>, <code>parent_name</code>, <code>parent_code</code>, <code>grandparent_name</code>, <code>grandparent_code</code>, <code>latitude</code>, and <code>longitude</code>.</p>
+              <p>The default place type is used when a row has no <code>admin_level</code> value. Each file can have a different default.</p>
+              <p class="form-help">CSV only · Maximum 5 MB per file · Up to 1,000 data rows per file. Uploaded data is not saved to the database.</p>
+              <a class="template-link" href="/batch-template.csv" download>Download a blank CSV template</a>
+              <p class="compare-caution">Only a confirmed <code>SAME_ENTITY</code> decision with the same canonical entity ID is counted as shared. Uncertain rows stay unresolved; a retrieval score alone is not treated as proof.</p>
+            </div>
+            <div class="form-footer">
+              <button class="button primary" id="compare-button" type="submit">Compare files <span>→</span></button>
+            </div>
+          </div>
+        </form>
+        <div id="compare-status" class="batch-status hidden" role="status" aria-live="polite"></div>
       </section>
 
       <footer class="footer"><span>WoredaLink · Early-stage project</span><span>Built around cautious, evidence-based entity resolution</span></footer>
