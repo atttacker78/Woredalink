@@ -2,7 +2,7 @@
 
 WoredaLink is an Ethiopia-focused geographic entity resolution project. It helps compare administrative place names and codes in incoming datasets with an OCHA administrative reference, while keeping the original source information and matching evidence available for review.
 
-The current source package contains a candidate generator, a conservative rule-based assessment engine, a resolver service, a FastAPI API, and a Gradio interface.
+The current source package contains a candidate generator, a conservative rule-based assessment engine, a resolver service, a FastAPI API, and a plain HTML/CSS/JavaScript web interface.
 
 ## Current capabilities
 
@@ -26,8 +26,8 @@ WoredaLink/
 │   ├── ingestion/          # Reserved for source ingestion modules
 │   ├── geography/          # Reserved for geography utilities
 │   └── integration/        # Reserved for source integration modules
-├── frontend/               # Gradio application
-│   └── outputs/            # Local result files (not tracked by Git)
+├── frontend/               # Browser interface
+│   └── web/                 # HTML, CSS, and JavaScript
 ├── tests/                  # Lightweight unit tests
 ├── notebooks/              # Sanitized, shareable notebooks only
 ├── data/
@@ -67,15 +67,17 @@ Activate the environment, then install dependencies:
 pip install -r requirements.txt
 ```
 
-## Run the Gradio interface
+## Run the website and API
 
 After placing the required local database in `data/reference/`:
 
 ```bash
-python frontend/app.py
+uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-The interface supports manual lookup and matching a CSV or XLSX file. Uploaded files and generated workbooks are written to `frontend/outputs/`, which is ignored by Git.
+Open `http://127.0.0.1:8000` in your browser. The HTML, CSS, and JavaScript frontend is served by FastAPI from the same origin, so no separate CORS setup is needed.
+
+The current website supports dashboard statistics, API health status, and single-place resolution. Batch file matching and two-file comparison are shown as not yet connected because the current FastAPI backend does not expose those workflows.
 
 ## Run the API
 

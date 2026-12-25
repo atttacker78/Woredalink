@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WoredaLink — Ethiopian geographic entity resolution">
+  <title>WoredaLink | Geographic Data Platform</title>
+  <link rel="stylesheet" href="/web/css/style.css">
+  <script src="/web/js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="WoredaLink home">
+        <span class="brand-mark">W</span>
+        <span><strong>WoredaLink</strong><small>GEOGRAPHIC DATA PLATFORM</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-link active" data-page="overview"><span>▦</span> Overview</button>
+        <button class="nav-link" data-page="resolve"><span>⌕</span> Find a place</button>
+        <button class="nav-link" data-page="batch"><span>⇧</span> Match a file</button>
+        <button class="nav-link" data-page="compare"><span>⇄</span> Compare files</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div>
+        <div><strong>WoredaLink API</strong><small id="sidebar-status">Checking connection…</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">W</span><strong>WoredaLink</strong></div>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-page">Overview</strong></div>
+        <div class="topbar-right"><span class="environment">LOCAL INSTANCE</span><span class="avatar">WL</span></div>
+      </header>
+
+      <section class="page active" id="page-overview">
+        <div class="page-heading">
+          <div><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>Geographic data, connected.</h1>
+            <p>Resolve Ethiopian administrative place names against a consistent reference.</p></div>
+          <span class="date-label">ETHIOPIA · OCHA REFERENCE</span>
+        </div>
+        <div class="stat-grid">
+          <article class="stat-card"><div class="stat-top"><span>Geographic entities</span><span class="stat-icon">⌖</span></div><strong id="stat-entities">—</strong><small>Canonical reference entities</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Source records</span><span class="stat-icon">▤</span></div><strong id="stat-records">—</strong><small>Imported source records</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Candidate pairs</span><span class="stat-icon">⇄</span></div><strong id="stat-candidates">—</strong><small>Generated matching candidates</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Matching decisions</span><span class="stat-icon">✓</span></div><strong id="stat-decisions">—</strong><small>Recorded assessment decisions</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel intro-panel">
+            <div class="panel-kicker">START HERE</div><h2>Find a geographic entity</h2>
+            <p>Search for an administrative area using its name, code, and parent context. WoredaLink returns candidate evidence and a conservative assessment.</p>
+            <button class="button primary" data-go="resolve">Open place resolver <span>→</span></button>
+          </article>
+          <article class="panel health-panel">
+            <div class="panel-header"><div><div class="panel-kicker">SYSTEM STATUS</div><h2>Service health</h2></div><span id="health-pill" class="pill pending">Checking</span></div>
+            <div class="health-row"><span>API service</span><strong id="health-api">Checking…</strong></div>
+            <div class="health-row"><span>Database integrity</span><strong id="health-db">—</strong></div>
+            <div class="health-row"><span>API version</span><strong id="health-version">—</strong></div>
+            <p class="muted-note" id="health-note">Health information is read directly from the API.</p>
+          </article>
+        </div>
+        <div class="notice"><strong>Matching principle</strong><span>Candidate retrieval is not proof of identity. Ambiguous cases should remain unresolved until sufficient evidence is available.</span></div>
+      </section>
+
+      <section class="page" id="page-resolve">
+        <div class="page-heading"><div><div class="eyebrow">ENTITY RESOLUTION</div><h1>Find a place</h1><p>Submit a geographic mention and inspect the matching evidence.</p></div></div>
+        <div class="panel form-panel">
+          <form id="resolve-form">
+            <div class="form-section-title">Place information</div>
+            <div class="form-grid">
+              <label>Administrative level<select name="admin_level" required><option value="3">Admin 3 — Woreda</option><option value="2">Admin 2 — Zone</option><option value="1">Admin 1 — Region</option></select></label>
+              <label>Place name<input name="name" required maxlength="300" placeholder="e.g. Tahtay Adiyabo"></label>
+              <label>Source name<input name="source_name" maxlength="120" value="WoredaLink Web"></label>
+              <label>Place code <span class="optional">Optional</span><input name="code" maxlength="100" placeholder="Enter source code"></label>
+            </div>
+            <div class="form-section-title context-title">Administrative context <span class="optional">Optional, but useful</span></div>
+            <div class="form-grid">
+              <label>Parent name<input name="parent_name" maxlength="300" placeholder="Zone name"></label>
+              <label>Parent code<input name="parent_code" maxlength="100" placeholder="Parent code"></label>
+              <label>Grandparent name<input name="grandparent_name" maxlength="300" placeholder="Region name"></label>
+              <label>Grandparent code<input name="grandparent_code" maxlength="100" placeholder="Region code"></label>
+            </div>
+            <div class="form-section-title context-title">Coordinates <span class="optional">Optional supporting context</span></div>
+            <div class="form-grid">
+              <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" placeholder="e.g. 14.1"></label>
+              <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" placeholder="e.g. 38.2"></label>
+            </div>
+            <div class="form-footer"><label class="check-label"><input type="checkbox" name="persist"> Save this submission and its evidence in the local database</label><button class="button primary" id="resolve-button" type="submit">Resolve place <span>→</span></button></div>
+            <p class="form-help">If saving is unchecked, the lookup is read-only. Coordinates provide geographic context and do not prove entity identity.</p>
+          </form>
+        </div>
+        <div id="resolve-error" class="alert error hidden" role="alert"></div>
+        <section id="resolve-results" class="panel results-panel hidden" aria-live="polite">
+          <div class="panel-header"><div><div class="panel-kicker">RESOLUTION RESULT</div><h2 id="result-title">Result</h2></div><span id="result-decision" class="pill">—</span></div>
+          <div class="result-summary" id="result-summary"></div>
+          <div class="table-wrap"><table><thead><tr><th>Candidate</th><th>Admin level</th><th>Decision</th><th>Retrieval score</th><th>Entity ID</th></tr></thead><tbody id="candidate-rows"></tbody></table></div>
+          <details class="json-details"><summary>View complete response</summary><pre id="raw-result"></pre></details>
+        </section>
+      </section>
+
+      <section class="page" id="page-batch">
+        <div class="page-heading"><div><div class="eyebrow">BATCH PROCESSING</div><h1>Match a file</h1><p>Prepare to resolve multiple geographic records in one workflow.</p></div></div>
+        <div class="panel coming-panel"><div class="coming-icon">⇧</div><h2>Batch matching is the next integration</h2><p>The current API exposes single-place resolution only. The existing Gradio workflow is not silently represented as a working HTML feature. We'll add a dedicated CSV/XLSX endpoint before enabling this page.</p><span class="pill pending">Not connected yet</span></div>
+      </section>
+
+      <section class="page" id="page-compare">
+        <div class="page-heading"><div><div class="eyebrow">DATASET COMPARISON</div><h1>Compare files</h1><p>Compare two datasets using their resolved canonical references.</p></div></div>
+        <div class="panel coming-panel"><div class="coming-icon">⇄</div><h2>File comparison is not connected yet</h2><p>This needs a backend endpoint that accepts two files and returns shared entities, records unique to each file, unresolved rows, and potential conflicts. We'll implement and test that endpoint before enabling uploads.</p><span class="pill pending">Not connected yet</span></div>
+      </section>
+
+      <footer class="footer"><span>WoredaLink · Early-stage project</span><span>Built around cautious, evidence-based entity resolution</span></footer>
+    </main>
+  </div>
+</body>
+</html>
