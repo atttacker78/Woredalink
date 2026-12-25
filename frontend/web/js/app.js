@@ -193,3 +193,86 @@ if (batchForm) {
     }
   });
 }
+
+
+// Compare two CSV files
+const compareForm = $("#compare-form");
+const compareStatus = $("#compare-status");
+const compareFileA = $("#compare-file-a");
+const compareFileB = $("#compare-file-b");
+
+[
+  [compareFileA, "#compare-file-a-name"],
+  [compareFileB, "#compare-file-b-name"]
+].forEach(([input, labelSelector]) => {
+  if (input) {
+    input.addEventListener("change", () => {
+      const selected = input.files[0];
+      $(labelSelector).textContent = selected ? selected.name : "No file selected";
+    });
+  }
+});
+
+if (compareForm) {
+  compareForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!compareFileA.files[0] || !compareFileB.files[0]) {
+      compareStatus.textContent = "Choose both CSV files before comparing.";
+      compareStatus.className = "batch-status error";
+      return;
+    }
+
+    const button = $("#compare-button");
+    button.disabled = true;
+    button.textContent = "Comparing files…";
+    compareStatus.className = "batch-status";
+    compareStatus.textContent =
+      "Resolving places in both files and comparing confirmed matches. This may take a little while.";
+
+    try {
+      const response = await fetch("/compare-files", {
+        method: "POST",
+        body: new FormData(compareForm)
+      });
+
+      if (!response.ok) {
+        let message = "Comparison failed (" + response.status + ").";
+        try {
+          const errorBody = await response.json();
+          message = errorBody.detail || message;
+        } catch (_) {}
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "woredalink_file_comparison.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      const shared = response.headers.get("X-WoredaLink-Shared-Entities") || "0";
+      const onlyA = response.headers.get("X-WoredaLink-Only-File-A") || "0";
+      const onlyB = response.headers.get("X-WoredaLink-Only-File-B") || "0";
+      const unresolved = response.headers.get("X-WoredaLink-Unresolved") || "0";
+      const invalid = response.headers.get("X-WoredaLink-Invalid") || "0";
+
+      compareStatus.className = "batch-status success";
+      compareStatus.textContent =
+        "Comparison complete: " + shared + " confirmed entities appear in both files, " +
+        onlyA + " appear only in File A, " + onlyB + " appear only in File B, " +
+        unresolved + " rows remain unresolved, and " + invalid +
+        " rows need input corrections. Your comparison CSV has been downloaded.";
+    } catch (error) {
+      compareStatus.className = "batch-status error";
+      compareStatus.textContent = error.message || "The files could not be compared.";
+    } finally {
+      button.disabled = false;
+      button.innerHTML = 'Compare files <span>→</span>';
+    }
+  });
+}
