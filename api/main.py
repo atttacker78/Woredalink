@@ -3,6 +3,7 @@ import csv
 import io
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -14,9 +15,20 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data/reference/woredalink_stage2.db"
 HDX = ROOT / "data/processed/hdx_populated_places_ocha_context.parquet"
 
-from backend.matching.service import WoredaLinkResolver
+# Load the matching engine only when a user submits a lookup or file.
+# This lets Render start the web server before loading the full reference index.
+_resolver = None
+_resolver_lock = threading.Lock()
 
-resolver = WoredaLinkResolver(DB, HDX)
+
+def get_resolver():
+    global _resolver
+    if _resolver is None:
+        with _resolver_lock:
+            if _resolver is None:
+                from backend.matching.service import WoredaLinkResolver
+                _resolver = WoredaLinkResolver(DB, HDX)
+    return _resolver
 
 app = FastAPI(
     title="WoredaLink API",
@@ -105,7 +117,7 @@ def resolve(request: ResolveRequest):
         )
 
     try:
-        return resolver.resolve(
+        return get_resolver().resolve(
             data,
             persist=False
         )
@@ -294,7 +306,7 @@ async def batch_resolve(
                 "longitude": longitude,
             }
 
-            result = resolver.resolve(payload, persist=False)
+            result = get_resolver().resolve(payload, persist=False)
             candidates = result.get("candidates", []) or []
             suggestions = [
                 {
